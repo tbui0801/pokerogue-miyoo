@@ -1,0 +1,4 @@
+upstream/
+port/out/
+port/app/icon.png
+.DS_Store

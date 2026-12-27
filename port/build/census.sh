@@ -1,0 +1,3 @@
+#!/bin/sh
+# census.sh "<script>" [secs]: arm64 run whose N.census() lists what grew on the JS heap
+cd "$(dirname "$0")/../.."; docker run --rm -e PKR_TEST="$1" -e PKR_FAST=33 -v "$PWD":/w -w /tmp pkr-armhf sh -c 'Q=/w/upstream/pokerogue-vita/runtime/third_party/quickjs; O=/w/port/out/obj-arm64; ln -s /w/port/out/assets.pak .; gcc -O1 -w -DCENSUS -D_GNU_SOURCE -DQUICKJS_NG_BUILD -I$Q /w/port/host/qjs_census.c /w/port/host/main.c /w/port/host/pak.c /w/port/host/gfx.c /w/port/host/audio.c /w/port/host/plat_test.c $O/libregexp.o $O/libunicode.o $O/dtoa.o -lm -lpthread -o c && timeout '${2:-60}' ./c --dir . /w/port/out/game.js'

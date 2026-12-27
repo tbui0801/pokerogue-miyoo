@@ -1,0 +1,6 @@
+{
+  "label": "PokéRogue",
+  "icon": "/mnt/SDCARD/App/PokeRogue/icon.png",
+  "launch": "launch.sh",
+  "description": "Pokémon roguelite, offline"
+}
