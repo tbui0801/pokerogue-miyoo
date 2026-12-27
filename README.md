@@ -15,7 +15,7 @@ This is the real game (version 1.12.3.3), not a remake: its own code runs in a s
 - Move animations, day and night, music and sound effects
 - Saves, settings and Continue, all stored on the SD card
 - Button prompts that show the Miyoo's own buttons
-- Onion's Game Switcher, with a picture of where you left off (tested under emulation, not yet on the device)
+- Onion's Game Switcher, with a picture of where you left off. Opening the game from there goes straight back into your last run (tested under emulation, not yet on the device)
 
 ## Known gaps
 
@@ -68,6 +68,7 @@ If something goes wrong, `App/PokeRogue/data/console.log` holds the log of the l
 - **Game code:** PokéRogue and the parts of Phaser it needs are bundled into one file and run by [QuickJS-ng](https://github.com/quickjs-ng/quickjs) as precompiled bytecode.
 - **Graphics:** the Miyoo has no GPU. The game's display list is turned into draw commands, which a C renderer draws on the second CPU core. Shader effects such as shiny colours and day/night tint become palette changes.
 - **Assets:** images, sounds and text are converted ahead of time into one file and read when needed.
+- **Loading:** a few of the game's hot spots are replaced while bundling (`gamePatches` in `port/build/bundle.mjs`): text lookups, starter and Pokédex filters, text layout and saving. Under ARM emulation this cut the main loading pauses from 24 to 7 seconds.
 - **Memory:** about 56 MB in use when measured under 32-bit ARM emulation. It stayed flat over a 63-wave automated run.
 
 | Path | What's there |
@@ -77,7 +78,7 @@ If something goes wrong, `App/PokeRogue/data/console.log` holds the log of the l
 | `port/build` | Bundler, asset packer, build and test scripts |
 | `port/app` | Launcher files for Onion |
 
-To try it without a device, run `sh port/build/t.sh "wait 2500;auto 5;quit"` after building. It plays to wave 5 by itself in Docker.
+To try it without a device, run `sh port/build/t.sh "wait 2500;auto 5;quit"` after building. It plays to wave 5 by itself in Docker. Set `PKR_PROF=<file>` on the host program to profile it, and read the result with `port/build/prof.py`.
 
 ## Credits and licence
 

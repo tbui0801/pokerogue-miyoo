@@ -4,7 +4,7 @@ var CC = {}; function color(c) { if (typeof c === 'number') return c & 0xffffff;
 function font(f) { var m = /([\d.]+)px\s+"?'?([\w-]+)/.exec(f), i = m && m[2] === 'pkmnems' ? 1 : 0; return { i: i, px: m ? +m[1] : 16 }; }
 module.exports = { Frame: Frame, canvas: canvas, context: context, color: color, font: font,
   texture: function () { return tex || (tex = { key: '__TEXT', source: [{ image: null, width: 1, height: 1, resolution: 1, updateSize: function () {} }], frames: {}, manager: null, get: function () { return null; }, has: function () { return false; }, destroy: function () {} }); },
-  updateText: function () {
+  updateText: function () { if (globalThis.__textHold) return this;
     var style = this.style, size = style.metrics, p = this.padding; if (!style._font || !size) return this; style.syncFont(canvas, context); var out = this._text; if (style.wordWrapWidth || style.wordWrapCallback) out = this.runWordWrap(this._text);
     var lines = out.split(this.splitRegExp), z = GetTextSize(this, size, lines), tw; if (style.fixedWidth === 0) { this.width = z.width + p.left + p.right; tw = z.width; } else { this.width = style.fixedWidth; tw = Math.max(this.width - p.left - p.right, z.width); } this.height = style.fixedHeight === 0 ? z.height + p.top + p.bottom : style.fixedHeight;
     this.updateDisplayOrigin(); var w = Math.max(this.width, 1), h = Math.max(this.height, 1); if (this.frame.width !== w || this.frame.height !== h) this.frame.setSize(w, h);

@@ -1,6 +1,21 @@
 // The small part of a browser the game touches outside Phaser.
 const g = globalThis;
 g.window = g; g.self = g;
+// i18next's own path costs 0.3 ms (4 ms on the device) for each text, and thousands are read at start. Direct route for
+// "namespace:a.b" keys whose text is plain, or has only {{name}} variables given as strings or numbers; the rest goes to i18next
+const special = new Set(["count", "context", "ordinal", "lng", "lngs", "ns", "fallbackLng", "defaultValue", "returnObjects", "returnDetails", "joinArrays", "postProcess", "interpolation", "replace", "keySeparator", "nsSeparator", "capitalize", "nest", "skipInterpolation", "ignoreJSONStructure"]);
+g.__fastT = i => { const t = i.t.bind(i); if (g.__TEST) g.__i18n = [i, t]; return (k, o, ...r) => {
+  if (r.length === 0 && typeof k === "string" && (o === undefined || (typeof o === "object" && o))) { const c = k.indexOf(":"); if (c > 0) { let v = i.store?.data?.[i.resolvedLanguage]?.[k.slice(0, c)]; const p = k.slice(c + 1);
+    if (v && p) { if (p.indexOf(".") < 0) v = Object.hasOwn(v, p) ? v[p] : undefined; else for (const x of p.split(".")) { v = v && typeof v === "object" && Object.hasOwn(v, x) ? v[x] : undefined; if (v === undefined) break; }
+      if (typeof v === "string" && v && v.indexOf("$t(") < 0) { const open = v.indexOf("{{") >= 0; if (!open && o === undefined) return v; let ok = i.resolvedLanguage === "en";
+        if (ok) for (const n in o) { const x = o[n], y = typeof x; if (special.has(n) || n.startsWith("defaultValue") || !(y === "number" || (y === "string" && x.indexOf("{{") < 0 && x.indexOf("$") < 0))) { ok = false; break; } }
+        // "{{name}}'s" is left to the game's grammar step
+        if (ok && !/['’]s/i.test(v)) { if (!open) return v; const s = v.replace(/\{\{(\w+)\}\}/g, (m, n) => (o && Object.hasOwn(o, n) ? o[n] : m)); if (s.indexOf("{{") < 0) return s; } } } } }
+  return t(k, o, ...r); }; };
+// JSON.parse with a reviver calls it for each of the save's 60 000 values; the game's one only acts on these keys
+g.__parseSave = (s, f) => { const walk = o => { if (Array.isArray(o)) { for (const x of o) if (x && typeof x === "object") walk(x); return; } for (const k in o) { const v = o[k]; if (v && typeof v === "object") walk(v); if (k === "gameStats" || k === "eggs" || k === "ribbons" || k.endsWith("Attr")) o[k] = f(k, v); } }; const r = JSON.parse(s); walk(r); return r; };
+// the same without a callback for every value of the save: only big integers need one
+g.__saveJson = (d, max) => { const P = BigInt.prototype; Object.defineProperty(P, "toJSON", { configurable: true, value() { const v = P.valueOf.call(this); return v <= max ? Number(v) : v.toString(); } }); try { return JSON.stringify(d); } finally { delete P.toJSON; } };
 g.location = { href: "http://localhost/", search: "", hostname: "localhost", origin: "http://localhost", protocol: "http:", reload() { N.quit(3); } /* starts the program again */ };
 const store = new Map();
 g.localStorage ??= {
