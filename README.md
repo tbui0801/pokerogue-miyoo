@@ -15,6 +15,7 @@ This is the real game (version 1.12.3.3), not a remake: its own code runs in a s
 - Move animations, day and night, music and sound effects
 - Saves, settings and Continue, all stored on the SD card
 - Button prompts that show the Miyoo's own buttons
+- Onion's Game Switcher, with a picture of where you left off (tested under emulation, not yet on the device)
 
 ## Known gaps
 
@@ -38,9 +39,10 @@ This is the real game (version 1.12.3.3), not a remake: its own code runs in a s
 | L2 / R2 | Change gender / ability |
 | Menu + Start | Begin the run from starter select |
 | Menu + R1 / L1 | Game speed up / down |
+| Tap Menu | Open Onion's Game Switcher |
 | Hold Menu for 1 second | Quit |
 
-The game saves at the start of each wave.
+The game saves at the start of each wave. Leaving in the middle of a wave, with either Menu action, returns you to the start of that wave when you choose Continue.
 
 ## Build it
 
@@ -54,6 +56,8 @@ You need a Mac (the asset packer uses macOS's `afconvert` and `sips`), Docker, N
 ## Install
 
 Copy `port/out/App/PokeRogue` to the `App` folder on your SD card, eject the card, then open **Apps > PokéRogue** on the Miyoo. The first screen takes a little while to load.
+
+The first start also adds PokéRogue to Onion's Ports list and recent games, which is how it appears in the Game Switcher. If it is missing from Ports, refresh the list there.
 
 To update, replace the files but keep the `save` folder. To back up your progress, copy that folder.
 

@@ -34,6 +34,8 @@ void gfx_text(Txt *t, const float m[6], float alpha, uint32_t tint);
 void gfx_invert(void);
 int gfx_end(void);                                  // hands the frame over; 0 when nothing changed
 void gfx_wait(void);
+int onion_has_switcher(void);
+void onion_switcher(const uint32_t *px, int w, int h);
 uint32_t *gfx_front(void);
 extern int gfx_tex_budget; extern size_t gfx_tex_bytes; extern float gfx_raster_ms;
 // text

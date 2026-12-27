@@ -5,7 +5,9 @@ Select  stats       X  Terastallize      Y  nature
 L1 form   R1 shiny  L2 gender   R2 ability   (as the prompts show)
 Menu + R1 / L1      game speed up / down
 Menu + Start        start the run from the starter screen
-Hold Menu 1 second  quit (the game itself saves at the start of every wave)
+Tap Menu            Onion's Game Switcher
+Hold Menu 1 second  quit
+The game saves at the start of every wave: Continue takes you back there.
 
 Saves are in the save folder: copy it to back them up.
 If something goes wrong, data/console.log says what happened.

@@ -19,5 +19,6 @@ export LD_LIBRARY_PATH="/mnt/SDCARD/miyoo/lib:/customer/lib:/config/lib:$LD_LIBR
 C=/sys/devices/system/cpu/cpu1/online
 [ -f "$C" ] && [ "$(cat "$C" 2>/dev/null)" = 0 ] && { echo 1 > "$C"; } 2>/dev/null
 { date; cat /sys/devices/system/cpu/online; free; } > data/console.log 2>&1
+sh ./register.sh >> data/console.log 2>&1 # Ports entry and Game Switcher
 export PKR_PERF=1 # a line of timings every 5 seconds in the log
 exec ./pokerogue --dir "$DIR" game.qbc >> data/console.log 2>&1

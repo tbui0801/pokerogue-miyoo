@@ -2,3 +2,4 @@ upstream/
 port/out/
 port/app/icon.png
 .DS_Store
+port/app/cover.png

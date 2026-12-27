@@ -1,0 +1,6 @@
+#!/bin/sh
+# PokeRogue: the entry in Onion's Ports, which also puts it in the Game Switcher. The game is in App/PokeRogue.
+GameName="PokeRogue"
+GameDir="../../../App/PokeRogue"
+GameDataFile="launch.sh"
+exec sh /mnt/SDCARD/App/PokeRogue/launch.sh

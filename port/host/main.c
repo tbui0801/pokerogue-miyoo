@@ -39,7 +39,7 @@ void qjs_census(JSRuntime *); FN(n_census) { qjs_census(rt); return UND; }
 #endif
 static void save_shot(const char *p) { uint32_t *b = gfx_front(); if (!b) { puts("no frame yet"); return; } FILE *f = fopen(p, "wb"); if (!f) return; uint8_t h[54] = {'B', 'M'}; *(uint32_t *)(h + 10) = 54; *(uint32_t *)(h + 14) = 40; *(int32_t *)(h + 18) = FBW; *(int32_t *)(h + 22) = -FBH; h[26] = 1; h[28] = 32; fwrite(h, 1, 54, f); fwrite(b, 4, FBW * FBH, f); fclose(f); }
 FN(n_shot) { const char *p = JS_ToCString(c, a[0]); save_shot(p); JS_FreeCString(c, p); return UND; }
-FN(n_quit) { quit = 1; return UND; }
+FN(n_quit) { int k = 1; if (ac > 0) JS_ToInt32(c, &k, a[0]); quit = k == 2 ? 2 : 1; return UND; }
 FN(n_text) { const char *s = JS_ToCString(c, a[0]); const PakEnt *e = pak_find(s); JS_FreeCString(c, s); if (!e) return JS_NULL; uint8_t *b = pak_load(e); if (!b) return JS_NULL; JSValue v = JS_NewStringLen(c, (char *)b, e->rsize); free(b); return v; }
 FN(n_json) { const char *s = JS_ToCString(c, a[0]); const PakEnt *e = pak_find(s); if (!e) { JS_FreeCString(c, s); return UND; } uint8_t *b = pak_load(e); if (!b) { JS_FreeCString(c, s); return UND; } JSValue v = JS_ParseJSON(c, (char *)b, e->rsize, s); free(b); JS_FreeCString(c, s); return v; }
 FN(n_has) { const char *s = JS_ToCString(c, a[0]); int r = !!pak_find(s); JS_FreeCString(c, s); return JS_NewBool(c, r); }
@@ -103,7 +103,7 @@ FN(a_state) { return JS_NewInt32(c, aud_state(I(c, a[0]))); } FN(a_pos) { return
 FN(a_len) { const char *s = JS_ToCString(c, a[0]); double d = aud_len(s); JS_FreeCString(c, s); return JS_NewFloat64(c, d); }
 static const JSCFunctionListEntry N[] = {
 #define F(n, f, k) JS_CFUNC_DEF(n, k, f)
-  F("mem", n_mem, 2), F("log", n_log, 1), F("now", n_now, 0), F("gc", n_gc, 0), F("quit", n_quit, 0), F("shot", n_shot, 1),
+  F("mem", n_mem, 2), F("log", n_log, 1), F("now", n_now, 0), F("gc", n_gc, 0), F("quit", n_quit, 1), F("shot", n_shot, 1),
 #ifdef CENSUS
   F("census", n_census, 0),
 #endif
@@ -127,12 +127,13 @@ int main(int ac, char **av) {
   printf("code loaded in %.0f ms\n", now_ms() - t); JS_ResolveModule(ctx, m); JSValue r = JS_EvalFunction(ctx, m); if (JS_IsException(r)) excep("start"); jobs();
   double last = now_ms(), stat = last, busy = 0, worst = 0; int frames = 0, drawn = 0, total = 0; const char *fv = getenv("PKR_FAST"); double step = fv ? atof(fv) : 0, vt = last; int perf = getenv("PKR_PERF") != 0;
   while (!quit) {
-    double t0 = now_ms(); vt = step ? vt + step : t0; int k, dn; while (plat_poll(&k, &dn)) { if (k < 0) { quit = 1; break; } JSValue f = JS_GetPropertyStr(ctx, g, "__key"); if (JS_IsFunction(ctx, f)) { JSValue q[2] = {JS_NewInt32(ctx, k), JS_NewBool(ctx, dn)}, v = JS_Call(ctx, f, UND, 2, q); if (JS_IsException(v)) excep("key"); JS_FreeValue(ctx, v); } JS_FreeValue(ctx, f); }
+    double t0 = now_ms(); vt = step ? vt + step : t0; int k, dn; while (plat_poll(&k, &dn)) { if (k < 0) { quit = -k; break; } // -2: to the Game Switcher
+      JSValue f = JS_GetPropertyStr(ctx, g, "__key"); if (JS_IsFunction(ctx, f)) { JSValue q[2] = {JS_NewInt32(ctx, k), JS_NewBool(ctx, dn)}, v = JS_Call(ctx, f, UND, 2, q); if (JS_IsException(v)) excep("key"); JS_FreeValue(ctx, v); } JS_FreeValue(ctx, f); }
     JSValue f = JS_GetPropertyStr(ctx, g, "__frame"); if (JS_IsFunction(ctx, f)) { JSValue q = JS_NewFloat64(ctx, vt), v = JS_Call(ctx, f, UND, 1, &q); if (JS_IsException(v)) excep("frame"); else drawn += JS_ToBool(ctx, v); JS_FreeValue(ctx, v); } JS_FreeValue(ctx, f); jobs();
     if (step && total++ == 300) { JSValue gm = JS_GetPropertyStr(ctx, g, "__game"); if (JS_IsUndefined(gm)) { puts("boot failed"); quit = 1; } JS_FreeValue(ctx, gm); }
     gcwhen(12); double e = now_ms() - t0; busy += e; if (e > worst) worst = e; frames++;
     if (perf && now_ms() - stat > 5000) { long rs, sw; rss(&rs, &sw); JSMemoryUsage *u = 0; (void)u; printf("GC %d, %.0f ms each, worst %.0f | ", gcn, gcn ? gcms / gcn : 0, gcworst); gcn = gcms = gcworst = 0; printf("PERF fps %.1f drawn %d | js avg %.1f worst %.1f | raster %.1f ms | tex %.1f MB rss %ld swap %ld KB\n", frames * 1000. / (now_ms() - stat), drawn, busy / frames, worst, gfx_raster_ms, gfx_tex_bytes / 1048576., rs, sw); stat = now_ms(); frames = drawn = 0; busy = worst = 0; }
     if (!step) { double want = last + 1000. / 30, nw = now_ms(); if (nw < want) { usleep((want - nw) * 1000); last = want; } else last = nw; }
   }
-  gfx_wait(); plat_quit(); fflush(stdout); _exit(0);
+  if (quit == 2) onion_switcher(gfx_front(), FBW, FBH); gfx_wait(); plat_quit(); fflush(stdout); _exit(0);
 }
