@@ -30,7 +30,10 @@ const { createHash } = await import("node:crypto"); const cdir = path.join(root,
 const cached = p => [p].flat().map(q => { const t = q.transform; if (!t) return q; const fn = t.handler ?? t; const h = function (code, id, o) { const f = path.join(cdir, createHash("sha1").update(q.name + "\0" + id + "\0" + code).digest("hex")); if (fs.existsSync(f)) { const c = fs.readFileSync(f, "utf8"); return c ? { code: c, map: null } : null; }
   const done = r => { fs.writeFileSync(f, r == null ? "" : typeof r === "string" ? r : String(r.code ?? r)); return r == null ? r : { code: typeof r === "string" ? r : String(r.code ?? r), map: null }; }; const r = fn.call(this, code, id, o); return r?.then ? r.then(done) : done(r); }; return { ...q, transform: t.handler ? { ...t, handler: h } : h }; });
 // small edits to the game's own files (upstream stays untouched); a missing anchor stops the build
-const gamePatches = { "src/data/battle-anims.ts": [["frames.map(animFrames => {", "const convert = (frames: any[][]) => { frames.map(animFrames => {"], ["      this.frames = frames;\n", "      return frames; };\n      (globalThis as any).__lazyFrames(this, source, frames, convert);\n"]] };
+const gamePatches = {
+  // no DOM here: this line stopped the way back to the title
+  "src/battle-scene.ts": [["          this.game.domContainer.innerHTML = \"\";\n", ""]],
+  "src/data/battle-anims.ts": [["frames.map(animFrames => {", "const convert = (frames: any[][]) => { frames.map(animFrames => {"], ["      this.frames = frames;\n", "      return frames; };\n      (globalThis as any).__lazyFrames(this, source, frames, convert);\n"]] };
 const gamePlugin = { name: "game-patches", enforce: "pre", load(id) { const r = path.relative(game, id.split("?")[0]), l = gamePatches[r]; if (!l) return; let s = fs.readFileSync(path.join(game, r), "utf8"); for (const [a, b] of l) { if (s.split(a).length !== 2) throw new Error(r + ": anchor found " + (s.split(a).length - 1) + " times: " + a); s = s.replace(a, () => b); } return s; } };
 const ph = path.join(root, "port/js", kind === "lite" ? "phaser" : "stub");
 await vite.build({

@@ -1,7 +1,7 @@
 // The small part of a browser the game touches outside Phaser.
 const g = globalThis;
 g.window = g; g.self = g;
-g.location = { href: "http://localhost/", search: "", hostname: "localhost", origin: "http://localhost", protocol: "http:", reload() {} };
+g.location = { href: "http://localhost/", search: "", hostname: "localhost", origin: "http://localhost", protocol: "http:", reload() { N.quit(3); } /* starts the program again */ };
 const store = new Map();
 g.localStorage ??= {
   getItem: k => store.get(String(k)) ?? null, setItem: (k, v) => void store.set(String(k), String(v)),

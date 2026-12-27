@@ -7,7 +7,7 @@
 #include <sys/mman.h>
 static int fd = -1; static const PakEnt *ent; static uint32_t cnt;
 int pak_open(const char *p) {
-  fd = open(p, O_RDONLY); if (fd < 0) return 0; uint32_t h[4]; if (pread(fd, h, 16, 0) != 16 || memcmp(h, "PKR1", 4)) return 0;
+  fd = open(p, O_RDONLY | O_CLOEXEC); if (fd < 0) return 0; uint32_t h[4]; if (pread(fd, h, 16, 0) != 16 || memcmp(h, "PKR1", 4)) return 0;
   cnt = h[1]; char *m = mmap(0, 16 + cnt * 24, PROT_READ, MAP_SHARED, fd, 0); if (m == MAP_FAILED) return 0; ent = (const PakEnt *)(m + 16); return 1;
 }
 const PakEnt *pak_find(const char *s) {

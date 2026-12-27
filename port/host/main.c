@@ -39,7 +39,7 @@ void qjs_census(JSRuntime *); FN(n_census) { qjs_census(rt); return UND; }
 #endif
 static void save_shot(const char *p) { uint32_t *b = gfx_front(); if (!b) { puts("no frame yet"); return; } FILE *f = fopen(p, "wb"); if (!f) return; uint8_t h[54] = {'B', 'M'}; *(uint32_t *)(h + 10) = 54; *(uint32_t *)(h + 14) = 40; *(int32_t *)(h + 18) = FBW; *(int32_t *)(h + 22) = -FBH; h[26] = 1; h[28] = 32; fwrite(h, 1, 54, f); fwrite(b, 4, FBW * FBH, f); fclose(f); }
 FN(n_shot) { const char *p = JS_ToCString(c, a[0]); save_shot(p); JS_FreeCString(c, p); return UND; }
-FN(n_quit) { int k = 1; if (ac > 0) JS_ToInt32(c, &k, a[0]); quit = k == 2 ? 2 : 1; return UND; }
+FN(n_quit) { int k = 1; if (ac > 0) JS_ToInt32(c, &k, a[0]); quit = k == 2 || k == 3 ? k : 1; return UND; }
 FN(n_text) { const char *s = JS_ToCString(c, a[0]); const PakEnt *e = pak_find(s); JS_FreeCString(c, s); if (!e) return JS_NULL; uint8_t *b = pak_load(e); if (!b) return JS_NULL; JSValue v = JS_NewStringLen(c, (char *)b, e->rsize); free(b); return v; }
 FN(n_json) { const char *s = JS_ToCString(c, a[0]); const PakEnt *e = pak_find(s); if (!e) { JS_FreeCString(c, s); return UND; } uint8_t *b = pak_load(e); if (!b) { JS_FreeCString(c, s); return UND; } JSValue v = JS_ParseJSON(c, (char *)b, e->rsize, s); free(b); JS_FreeCString(c, s); return v; }
 FN(n_has) { const char *s = JS_ToCString(c, a[0]); int r = !!pak_find(s); JS_FreeCString(c, s); return JS_NewBool(c, r); }
@@ -135,5 +135,5 @@ int main(int ac, char **av) {
     if (perf && now_ms() - stat > 5000) { long rs, sw; rss(&rs, &sw); JSMemoryUsage *u = 0; (void)u; printf("GC %d, %.0f ms each, worst %.0f | ", gcn, gcn ? gcms / gcn : 0, gcworst); gcn = gcms = gcworst = 0; printf("PERF fps %.1f drawn %d | js avg %.1f worst %.1f | raster %.1f ms | tex %.1f MB rss %ld swap %ld KB\n", frames * 1000. / (now_ms() - stat), drawn, busy / frames, worst, gfx_raster_ms, gfx_tex_bytes / 1048576., rs, sw); stat = now_ms(); frames = drawn = 0; busy = worst = 0; }
     if (!step) { double want = last + 1000. / 30, nw = now_ms(); if (nw < want) { usleep((want - nw) * 1000); last = want; } else last = nw; }
   }
-  if (quit == 2) onion_switcher(gfx_front(), FBW, FBH); gfx_wait(); plat_quit(); fflush(stdout); _exit(0);
+  if (quit == 2) onion_switcher(gfx_front(), FBW, FBH); gfx_wait(); plat_quit(); if (quit == 3) { puts("restarting"); fflush(stdout); execv("/proc/self/exe", av); perror("restart"); } fflush(stdout); _exit(0);
 }
